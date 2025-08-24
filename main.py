@@ -576,9 +576,6 @@ class PoseDetector:
                 if good_form:
                     self.feedback_message = f"Great push-up! Reps: {self.rep_count}"
                     self.feedback_color = "green"
-                    self.play_audio_feedback(True)
-                else:
-                    self.play_audio_feedback(False)
             
             return good_form
             
@@ -621,9 +618,6 @@ class PoseDetector:
                 if good_form and proper_depth:
                     self.feedback_message = f"Perfect squat! Reps: {self.rep_count}"
                     self.feedback_color = "green"
-                    self.play_audio_feedback(True)
-                else:
-                    self.play_audio_feedback(False)
             
             return good_form and proper_depth
             
@@ -651,12 +645,10 @@ class PoseDetector:
                 self.feedback_message = "Great plank form! Keep it up!"
                 self.feedback_color = "green"
                 if time.time() - self.last_feedback_time > 5:  # Positive feedback every 5 seconds
-                    self.play_audio_feedback(True)
                     self.last_feedback_time = time.time()
             else:
                 self.feedback_message = "Keep your body straight in plank!"
                 self.feedback_color = "red"
-                self.play_audio_feedback(False)
             
             return good_form
             
@@ -725,12 +717,10 @@ class PoseDetector:
                 self.feedback_message = "Beautiful Warrior I pose!"
                 self.feedback_color = "green"
                 if time.time() - self.last_feedback_time > 3:
-                    self.play_audio_feedback(True)
                     self.last_feedback_time = time.time()
             else:
                 self.feedback_message = "Raise arms overhead and widen stance"
                 self.feedback_color = "red"
-                self.play_audio_feedback(False)
             
             return good_form
             
@@ -770,49 +760,49 @@ tab1, tab2 = st.tabs(["🏋️ Workout Recommendations", "🎯 Pose Detection Pr
 with tab1:
     if not st.session_state.workout_active:
         col1, col2 = st.columns([1, 1])
-    
-    with col1:
-        st.markdown("### 📝 Your Profile")
         
-        # User input form
-        with st.form("user_profile_form"):
-            height = st.number_input("Height (cm)", min_value=100, max_value=250, value=170)
-            weight = st.number_input("Weight (kg)", min_value=30, max_value=200, value=70)
-            
-            goals = st.multiselect(
-                "Fitness Goals",
-                ["strength", "muscle_building", "weight_loss", "cardio", "core_strength", "flexibility", "balance", "endurance"],
-                default=["strength", "weight_loss"]
-            )
-            
-            difficulty = st.selectbox(
-                "Difficulty Level",
-                ["beginner", "intermediate", "advanced"]
-            )
-            
-            submitted = st.form_submit_button("Get Recommendations", type="primary")
-            
-            if submitted and goals:
-                # Calculate BMI
-                bmi, bmi_category = calculate_bmi(height, weight)
+        with col1:
+            st.markdown("### 📝 Your Profile")
+        
+            # User input form
+            with st.form("user_profile_form"):
+                height = st.number_input("Height (cm)", min_value=100, max_value=250, value=170)
+                weight = st.number_input("Weight (kg)", min_value=30, max_value=200, value=70)
                 
-                # Store user profile
-                st.session_state.user_profile = {
-                    'height': height,
-                    'weight': weight,
-                    'bmi': bmi,
-                    'bmi_category': bmi_category,
-                    'goals': goals,
-                    'difficulty': difficulty
-                }
+                goals = st.multiselect(
+                    "Fitness Goals",
+                    ["strength", "muscle_building", "weight_loss", "cardio", "core_strength", "flexibility", "balance", "endurance"],
+                    default=["strength", "weight_loss"]
+                )
                 
-                # Generate weekly plan
-                st.session_state.weekly_plan = generate_weekly_plan(bmi, goals, difficulty)
-                st.session_state.current_day = 0
+                difficulty = st.selectbox(
+                    "Difficulty Level",
+                    ["beginner", "intermediate", "advanced"]
+                )
                 
-                st.rerun()
-    
-    with col2:
+                submitted = st.form_submit_button("Get Recommendations", type="primary")
+            
+                if submitted and goals:
+                    # Calculate BMI
+                    bmi, bmi_category = calculate_bmi(height, weight)
+                    
+                    # Store user profile
+                    st.session_state.user_profile = {
+                        'height': height,
+                        'weight': weight,
+                        'bmi': bmi,
+                        'bmi_category': bmi_category,
+                        'goals': goals,
+                        'difficulty': difficulty
+                    }
+                    
+                    # Generate weekly plan
+                    st.session_state.weekly_plan = generate_weekly_plan(bmi, goals, difficulty)
+                    st.session_state.current_day = 0
+                    
+                    st.rerun()
+        
+        with col2:
         st.markdown("### 📊 Your Dashboard")
         
         if st.session_state.user_profile:
