@@ -763,9 +763,13 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-# Main layout
-if not st.session_state.workout_active:
-    col1, col2 = st.columns([1, 1])
+# Navigation tabs to separate features
+tab1, tab2 = st.tabs(["🏋️ Workout Recommendations", "🎯 Pose Detection Practice"])
+
+# Tab 1: Workout Recommendations Only
+with tab1:
+    if not st.session_state.workout_active:
+        col1, col2 = st.columns([1, 1])
     
     with col1:
         st.markdown("### 📝 Your Profile")
@@ -853,14 +857,7 @@ if not st.session_state.workout_active:
                                         st.markdown(f"*Target: {exercise['muscle_group'].title()} | {exercise['difficulty'].title()}*")
                                     
                                     with col3:
-                                        if exercise['pose_logic_key']:
-                                            if st.button("🎥 Live Form Check", key=f"start_{i}_{j}", type="primary"):
-                                                st.session_state.workout_active = True
-                                                st.session_state.current_exercise = exercise
-                                                st.session_state.pose_detector = PoseDetector()
-                                                st.rerun()
-                                        else:
-                                            st.button("📋 Manual", key=f"manual_{i}_{j}", disabled=True, help="Follow the description")
+                                        st.info(f"🎯 **{exercise['muscle_group'].title()}** target")
                                     
                                     st.markdown("---")
                     else:
@@ -879,8 +876,6 @@ if not st.session_state.workout_active:
                                     with col2:
                                         st.markdown(f"**{j+1}. {exercise['name']}**")
                                         st.markdown(f"Sets: {exercise['sets']} | Reps: {exercise['reps']}")
-                                        if exercise['pose_logic_key']:
-                                            st.markdown("🎥 *Live form checking available*")
                 
                 # Navigation buttons
                 col_prev, col_next = st.columns(2)
@@ -893,120 +888,170 @@ if not st.session_state.workout_active:
                     if st.button("Next Day →") and st.session_state.current_day < 6:
                         st.session_state.current_day += 1
                         st.rerun()
-        else:
-            st.info("👈 Fill out your profile to get personalized recommendations!")
-
-else:
-    # Workout session active
-    st.markdown("### 🎯 Live Workout Session")
+            else:
+                st.info("👈 Fill out your profile to get personalized recommendations!")
     
-    current_exercise = st.session_state.current_exercise
+# Tab 2: Pose Detection Practice - Completely Separate
+with tab2:
+    st.markdown("### 🎯 Practice Exercises with AI Form Checking")
+    st.markdown("Choose any exercise below to practice with real-time pose detection and form feedback.")
     
-    # Exercise info header
-    col1, col2 = st.columns([2, 1])
-    with col1:
-        st.markdown(f"## {current_exercise['name']}")
-        st.markdown(f"**Target:** {current_exercise['muscle_group'].title()} | **Sets:** {current_exercise['sets']} | **Reps:** {current_exercise['reps']}")
-        st.markdown(f"*{current_exercise['description']}*")
-    
-    with col2:
-        st.image(current_exercise['image_url'], width=150)
-    
-    # Workout controls and stats
-    col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
-    
-    with col1:
-        if st.button("🛑 End Session", type="secondary"):
-            st.session_state.workout_active = False
-            st.rerun()
-    
-    with col2:
-        # Rep counter display
-        detector = st.session_state.pose_detector
-        st.metric(
-            label="Repetitions",
-            value=detector.rep_count,
-            delta=f"Stage: {detector.stage or 'Ready'}"
-        )
-    
-    with col3:
-        # Form quality indicator
-        if detector.feedback_color == "green":
-            st.metric(label="Form", value="Good ✓", delta="Keep it up!")
-        else:
-            st.metric(label="Form", value="Check ⚠️", delta="Adjust form")
-    
-    with col4:
-        # Timer or set tracker
-        st.metric(label="Current Set", value="1", delta="of 3-4 sets")
-    
-    # Feedback display
-    if detector.feedback_message:
-        if detector.feedback_color == "green":
-            st.success(f"🎆 {detector.feedback_message}")
-        else:
-            st.error(f"⚠️ {detector.feedback_message}")
-    
-    # Video processing function
-    def video_frame_callback(frame):
-        img = frame.to_ndarray(format="bgr24")
+    if not st.session_state.workout_active:
+        # Filter exercises that have pose detection
+        pose_exercises = [i for i, ex in enumerate(EXERCISES_DATABASE) if ex['pose_logic_key']]
         
-        # Convert BGR to RGB
-        rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        
-        # Process with MediaPipe
-        results = st.session_state.pose_detector.pose.process(rgb_img)
-        
-        # Convert back to BGR for display
-        img = cv2.cvtColor(rgb_img, cv2.COLOR_RGB2BGR)
-        
-        if results.pose_landmarks:
-            # Draw pose landmarks
-            mp_drawing.draw_landmarks(
-                img, results.pose_landmarks, mp_pose.POSE_CONNECTIONS
-            )
+        if pose_exercises:
+            st.markdown("**Available Exercises with Pose Detection:**")
             
-            # Run pose detection logic
-            exercise_key = current_exercise['pose_logic_key']
-            if exercise_key == 'pushups':
-                st.session_state.pose_detector.detect_pushups(results.pose_landmarks.landmark)
-            elif exercise_key == 'squats':
-                st.session_state.pose_detector.detect_squats(results.pose_landmarks.landmark)
-            elif exercise_key == 'plank':
-                st.session_state.pose_detector.detect_plank(results.pose_landmarks.landmark)
-            elif exercise_key == 'jumping_jacks':
-                st.session_state.pose_detector.detect_jumping_jacks(results.pose_landmarks.landmark)
-            elif exercise_key == 'warrior_pose':
-                st.session_state.pose_detector.detect_warrior_pose(results.pose_landmarks.landmark)
+            # Display pose detection exercises in a grid
+            cols_per_row = 2
+            for i in range(0, len(pose_exercises), cols_per_row):
+                cols = st.columns(cols_per_row)
+                
+                for j in range(cols_per_row):
+                    if i + j < len(pose_exercises):
+                        exercise_idx = pose_exercises[i + j]
+                        exercise = EXERCISES_DATABASE[exercise_idx]
+                        
+                        with cols[j]:
+                            st.image(exercise['image_url'], width=200)
+                            st.markdown(f"**{exercise['name']}**")
+                            st.markdown(f"*Target: {exercise['muscle_group'].title()}*")
+                            st.markdown(f"*Difficulty: {exercise['difficulty'].title()}*")
+                            st.markdown(f"{exercise['description'][:80]}...")
+                            
+                            if st.button(f"🎥 Start Practice", key=f"practice_{exercise_idx}", type="primary"):
+                                st.session_state.workout_active = True
+                                st.session_state.current_exercise = exercise
+                                st.session_state.pose_detector = PoseDetector()
+                                st.rerun()
+        else:
+            st.info("No exercises with pose detection available.")
+    
+    # Pose Detection Session Interface
+    if st.session_state.workout_active:
+        # Pose detection practice session active
+        st.markdown("### 🎯 Live Pose Detection Practice")
         
-        return av.VideoFrame.from_ndarray(img, format="bgr24")
+        current_exercise = st.session_state.current_exercise
+        
+        # Exercise info header
+        col1, col2 = st.columns([2, 1])
+        with col1:
+            st.markdown(f"## {current_exercise['name']}")
+            st.markdown(f"**Target:** {current_exercise['muscle_group'].title()} | **Sets:** {current_exercise['sets']} | **Reps:** {current_exercise['reps']}")
+            st.markdown(f"*{current_exercise['description']}*")
+        
+        with col2:
+            st.image(current_exercise['image_url'], width=150)
     
-    # WebRTC video stream
-    webrtc_ctx = webrtc_streamer(
-        key="pose-detection",
-        mode=WebRtcMode.SENDRECV,
-        video_frame_callback=video_frame_callback,
-        media_stream_constraints={"video": True, "audio": False},
-        async_processing=True,
-    )
+        # Workout controls and stats
+        col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
+        
+        with col1:
+            if st.button("🛑 End Session", type="secondary"):
+                st.session_state.workout_active = False
+                st.rerun()
+        
+        with col2:
+            # Rep counter display
+            detector = st.session_state.pose_detector
+            st.metric(
+                label="Repetitions",
+                value=detector.rep_count,
+                delta=f"Stage: {detector.stage or 'Ready'}"
+            )
+        
+        with col3:
+            # Form quality indicator
+            if detector.feedback_color == "green":
+                st.metric(label="Form", value="Good ✓", delta="Keep it up!")
+            else:
+                st.metric(label="Form", value="Check ⚠️", delta="Adjust form")
+        
+        with col4:
+            # Practice time tracker
+            st.metric(label="Practice Mode", value="Active", delta="Focus on form")
+        
+        # Feedback display
+        if detector.feedback_message:
+            if detector.feedback_color == "green":
+                st.success(f"🎆 {detector.feedback_message}")
+            else:
+                st.error(f"⚠️ {detector.feedback_message}")
     
-    # Workout instructions
-    st.markdown("### 💡 Exercise Tips")
-    exercise_tips = {
-        'pushups': "Keep your body straight, lower until chest nearly touches ground, push back up with control.",
-        'squats': "Feet shoulder-width apart, lower hips below knees, keep chest up and weight on heels.",
-        'plank': "Hold your body in a straight line from head to heels, engage your core throughout.",
-        'jumping_jacks': "Jump while spreading legs and raising arms overhead, return to starting position.",
-        'warrior_pose': "Step one foot back, raise arms overhead, hold the pose with strong foundation."
-    }
-    
-    tip = exercise_tips.get(current_exercise['pose_logic_key'], "Follow the exercise description carefully.")
-    st.info(tip)
+        # Video processing function
+        def video_frame_callback(frame):
+            img = frame.to_ndarray(format="bgr24")
+            
+            # Convert BGR to RGB
+            rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            
+            # Process with MediaPipe
+            results = st.session_state.pose_detector.pose.process(rgb_img)
+            
+            # Convert back to BGR for display
+            img = cv2.cvtColor(rgb_img, cv2.COLOR_RGB2BGR)
+            
+            if results.pose_landmarks:
+                # Draw pose landmarks
+                mp_drawing.draw_landmarks(
+                    img, results.pose_landmarks, mp_pose.POSE_CONNECTIONS
+                )
+                
+                # Run pose detection logic
+                exercise_key = current_exercise['pose_logic_key']
+                if exercise_key == 'pushups':
+                    st.session_state.pose_detector.detect_pushups(results.pose_landmarks.landmark)
+                elif exercise_key == 'squats':
+                    st.session_state.pose_detector.detect_squats(results.pose_landmarks.landmark)
+                elif exercise_key == 'plank':
+                    st.session_state.pose_detector.detect_plank(results.pose_landmarks.landmark)
+                elif exercise_key == 'jumping_jacks':
+                    st.session_state.pose_detector.detect_jumping_jacks(results.pose_landmarks.landmark)
+                elif exercise_key == 'warrior_pose':
+                    st.session_state.pose_detector.detect_warrior_pose(results.pose_landmarks.landmark)
+        
+            else:
+                # No pose landmarks detected
+                cv2.putText(img, "Position yourself in camera view", (10, 30), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+            
+            return av.VideoFrame.from_ndarray(img, format="bgr24")
+        
+        # Live camera feed for pose detection
+        st.markdown("### 🎥 Live Camera Feed")
+        webrtc_ctx = webrtc_streamer(
+            key="pose-detection-practice",
+            mode=WebRtcMode.SENDRECV,
+            video_frame_callback=video_frame_callback,
+            media_stream_constraints={"video": True, "audio": False},
+            async_processing=True,
+        )
+        
+        if not webrtc_ctx.state.playing:
+            st.info("🎥 Click 'START' above to begin pose detection")
+        
+        # Exercise-specific tips for practice
+        st.markdown("### 💡 Form Tips")
+        exercise_tips = {
+            'pushups': "Keep your body straight, lower until chest nearly touches ground, push back up with control.",
+            'squats': "Feet shoulder-width apart, lower hips below knees, keep chest up and weight on heels.",
+            'plank': "Hold your body in a straight line from head to heels, engage your core throughout.",
+            'jumping_jacks': "Jump while spreading legs and raising arms overhead, return to starting position.",
+            'warrior_pose': "Step one foot back, raise arms overhead, hold the pose with strong foundation."
+        }
+        
+        tip = exercise_tips.get(current_exercise['pose_logic_key'], "Follow the exercise description carefully.")
+        st.info(f"🎯 {tip}")
+        
+        st.markdown("**📷 Camera Access Required:** Please allow camera access when prompted to enable pose detection.")
 
 # Footer
 st.markdown("---")
 st.markdown("""
     <div style='text-align: center; color: #666; padding: 1rem;'>
         <p>🤖 Powered by AI • 📱 MediaPipe Pose Detection • 💪 Your Personal Fitness Journey</p>
+        <p><strong>Recommendations:</strong> Get structured daily workout plans • <strong>Practice:</strong> Perfect your form with AI pose detection</p>
     </div>
 """, unsafe_allow_html=True)
