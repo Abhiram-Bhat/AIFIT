@@ -1,0 +1,15 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+dependencies = [
+    "mediapipe>=0.10.14",
+    "streamlit-webrtc>=0.63.4",
+    "streamlit>=1.48.1",
+    "scikit-learn>=1.7.1",
+    "opencv-python>=4.11.0.86",
+    "av>=14.4.0",
+    "pandas>=2.3.2",
+    "numpy>=2.3.2",
+]
