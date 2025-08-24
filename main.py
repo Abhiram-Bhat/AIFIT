@@ -803,7 +803,7 @@ with tab1:
                     st.rerun()
         
         with col2:
-        st.markdown("### 📊 Your Dashboard")
+            st.markdown("### 📊 Your Dashboard")
         
         if st.session_state.user_profile:
             profile = st.session_state.user_profile
